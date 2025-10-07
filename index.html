@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Control Panel</title>
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        :root {
+            --sidebar-width: 250px;
+            --topbar-height: 60px;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            margin: 0;
+            transition: margin-left 0.3s ease-in-out;
+        }
+        .admin-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: #1c293a;
+            color: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100%;
+            z-index: 1100;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+        }
+        body.sidebar-open .sidebar {
+            transform: translateX(0);
+        }
+        .sidebar-header {
+            padding: 18px 20px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            border-bottom: 1px solid #3a4a5d;
+        }
+        .sidebar-header i { margin-right: 10px; }
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin-top: 20px;
+        }
+        .sidebar-menu li a {
+            display: block;
+            padding: 15px 20px;
+            color: #f0f2f5;
+            text-decoration: none;
+            font-weight: 500;
+            transition: background-color 0.3s, padding-left 0.3s;
+        }
+        .sidebar-menu li a:hover, .sidebar-menu li a.active {
+            background-color: #4A90E2;
+            padding-left: 25px;
+        }
+        .sidebar-menu li a i {
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+        }
+        .main-content {
+            flex-grow: 1;
+            width: 100%;
+        }
+        .topbar {
+            height: var(--topbar-height);
+            background: #fff;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .menu-toggle-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #1c293a;
+            margin-right: 20px;
+        }
+        .topbar-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1c293a;
+        }
+        .content-wrapper {
+            padding: 20px;
+        }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        .container { max-width: 1200px; margin: auto; }
+        h2, h3 { color: #1c293a; padding-bottom: 10px; margin-bottom: 20px; }
+        h2 { border-bottom: 2px solid #4A90E2; font-size: 1.5rem; }
+        h3 { font-size: 1.2rem; color: #333; border-bottom: 1px solid #ddd; margin-top: 25px; }
+        .grid-container { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .user-list, .withdrawal-list { max-height: 500px; overflow-y: auto; }
+        .list-item { padding: 12px; border-bottom: 1px solid #e0e0e0; cursor: pointer; transition: background-color 0.2s; }
+        .list-item:hover { background-color: #f7f7f7; }
+        .list-item.active { background-color: #e9f2fe; font-weight: 600; }
+        .list-item-header { font-weight: 600; font-size: 0.9rem; word-break: break-all; }
+        .list-item-subheader { font-size: 0.8rem; color: #666; word-break: break-all; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
+        .form-group small {color: #666; font-size: 0.8rem;}
+        .btn { padding: 10px 15px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; margin-right: 10px; margin-top: 5px; transition: all 0.2s ease; }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-primary { background-color: #4A90E2; color: white; }
+        .btn-danger { background-color: #E64A4A; color: white; }
+        .btn-success { background-color: #50E3C2; color: #333; }
+        .btn-warning { background-color: #F5A623; color: white; }
+        #login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 2000; }
+        #login-box { background: white; padding: 30px; border-radius: 12px; text-align: center; width: 90%; max-width: 350px; }
+        #login-box input { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 8px; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; }
+        .dashboard-item { background-color: #f9f9f9; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #e0e0e0; }
+        .dashboard-item .value { font-size: 1.8rem; font-weight: 700; color: #4A90E2; }
+        .dashboard-item .label { font-size: 0.85rem; color: #666; }
+        .detail-section { margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px; }
+        .history-list { max-height: 200px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px; background: #fafafa; }
+        .history-item { font-size: 0.85rem; padding: 5px 0; border-bottom: 1px solid #f0f0f0; }
+        #sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1099; }
+        body.sidebar-open #sidebar-overlay { display: block; }
+        .tab-nav { display: flex; border-bottom: 1px solid #ddd; margin-bottom: 20px; }
+        .tab-nav-item { padding: 10px 20px; cursor: pointer; border-bottom: 3px solid transparent; }
+        .tab-nav-item.active { border-bottom-color: #4A90E2; color: #4A90E2; font-weight: 600; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .ad-network-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .grid-container { grid-template-columns: 1fr; } .ad-network-grid { grid-template-columns: 1fr; } }
+        
+        .settings-accordion .card { margin-bottom: 0; border-radius: 0; box-shadow: none; border: 1px solid #e0e0e0; border-top: none; }
+        .settings-accordion .card:first-child { border-top-left-radius: 12px; border-top-right-radius: 12px; border-top: 1px solid #e0e0e0; }
+        .settings-accordion .card:last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+        .collapsible-header { background-color: #f9f9f9; padding: 15px 20px; cursor: pointer; font-weight: 600; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; transition: background-color 0.3s; }
+        .collapsible-header:hover { background-color: #f1f1f1; }
+        .collapsible-header::after { content: '\f078'; font-family: 'Font Awesome 6 Free'; font-weight: 900; transition: transform 0.3s; }
+        .collapsible-header.active::after { transform: rotate(180deg); }
+        .collapsible-content { padding: 0px 20px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out, padding 0.3s ease-out; background: #fff; }
+        
+        /* START: Support System CSS */
+        .support-chat-history {
+            height: 400px;
+            overflow-y: auto;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background-color: #fafafa;
+            margin-bottom: 15px;
+        }
+        .chat-message {
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            max-width: 80%;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+        .chat-message.user {
+            background-color: #4A90E2;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 2px;
+        }
+        .chat-message.admin {
+            background-color: #e9ecef;
+            color: #333;
+            margin-right: auto;
+            border-bottom-left-radius: 2px;
+        }
+        .chat-timestamp {
+            font-size: 0.65rem;
+            opacity: 0.7;
+            display: block;
+            margin-top: 4px;
+            text-align: right;
+        }
+        .support-reply-area {
+            display: flex;
+            gap: 10px;
+        }
+        .support-reply-area textarea {
+            flex-grow: 1;
+        }
+        .unread-indicator {
+            background-color: #E64A4A;
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: 8px;
+            font-weight: bold;
+        }
+        /* END: Support System CSS */
+    </style>
+</head>
+<body id="adminBody">
+
+    <div id="login-overlay">
+        <div id="login-box">
+            <h2>Admin Login</h2>
+            <input type="password" id="adminPassword" placeholder="Enter Password">
+            <button class="btn btn-primary" onclick="login()">Login</button>
+        </div>
+    </div>
+
+    <div class="admin-layout" id="adminContainer" style="display:none;">
+        <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+        <div class="sidebar" id="sidebar">
+            <h1 class="sidebar-header"><i class="fas fa-user-shield"></i> Admin</h1>
+            <ul class="sidebar-menu">
+                <li><a href="#" class="menu-item" data-section="dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="#" class="menu-item" data-section="users"><i class="fas fa-users"></i> Users</a></li>
+                <li><a href="#" class="menu-item" data-section="withdrawals"><i class="fas fa-hand-holding-usd"></i> Withdrawals</a></li>
+                <!-- START: Support Menu Item -->
+                <li><a href="#" class="menu-item" data-section="support"><i class="fas fa-headset"></i> Support Center</a></li>
+                <!-- END: Support Menu Item -->
+                <li><a href="#" class="menu-item" data-section="bonus"><i class="fas fa-gift"></i> Bonus Channels</a></li>
+                <li><a href="#" class="menu-item" data-section="settings"><i class="fas fa-cogs"></i> App Settings</a></li>
+            </ul>
+        </div>
+
+        <div class="main-content">
+            <div class="topbar">
+                <button id="menuToggleBtn" class="menu-toggle-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+                <h1 id="topbarTitle" class="topbar-title">Welcome</h1>
+            </div>
+            <div class="content-wrapper">
+                <!-- Dashboard Section -->
+                <div id="dashboard-section" class="content-section">
+                    <div class="card">
+                        <div class="dashboard-grid">
+                            <div class="dashboard-item"><div class="value" id="analyticsTotalUsers">0</div><div class="label">Total Users</div></div>
+                            <div class="dashboard-item"><div class="value" id="analyticsNewUsersToday">0</div><div class="label">New Users Today</div></div>
+                            <div class="dashboard-item"><div class="value" id="analyticsPendingWithdrawals">0</div><div class="label">Pending Withdrawals</div></div>
+                            <div class="dashboard-item"><div class="value" id="analyticsTotalPoints">0</div><div class="label">Total Points in System</div></div>
+                            <div class="dashboard-item"><div class="value" id="analyticsActiveUsersToday">0</div><div class="label">Active Users Today</div></div>
+                            <div class="dashboard-item"><div class="value" id="analyticsPointsEarnedToday">0</div><div class="label">Points Earned Today</div></div>
+                            <div class="dashboard-item"><div class="value" id="analyticsPointsWithdrawnToday">0</div><div class="label">Points Withdrawn Today</div></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3><i class="fas fa-trophy"></i> Top Referrers</h3>
+                        <div id="topReferrersList" class="user-list">
+                            <p>Loading top referrers...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Users Section -->
+                <div id="users-section" class="content-section">
+                     <h2><i class="fas fa-users"></i> User Management</h2>
+                     <div class="grid-container">
+                        <div class="card">
+                            <h3>All Users (<span id="userCount">0</span>)</h3>
+                            <input type="text" id="userSearch" placeholder="Search by name or ID..." onkeyup="renderUsersList()">
+                            <div class="user-list" id="usersListContainer"></div>
+                        </div>
+                        <div id="userDetailsCard" style="display:none;">
+                            <div class="card">
+                                <h3>User Details</h3>
+                                <div class="form-group"><label>User ID</label><input type="text" id="detailUserId" readonly></div>
+                                <div class="form-group"><label>Name</label><input type="text" id="detailUserName"></div>
+                                <div class="form-group"><label>Points</label><input type="number" id="detailUserPoints"></div>
+                                <div style="display: flex; gap: 10px;">
+                                    <div class="form-group" style="flex: 1;"><label>Level</label><input type="number" id="detailUserLevel"></div>
+                                    <div class="form-group" style="flex: 1;"><label>XP</label><input type="number" id="detailUserXp"></div>
+                                </div>
+                                <button class="btn btn-primary" onclick="saveUserDetails()">Save Changes</button>
+                                <button class="btn btn-warning" id="blockUserBtn" onclick="toggleBlockUser()">Block User</button>
+                                <button class="btn btn-danger" onclick="deleteUser()">Delete User</button>
+                            </div>
+                             <div class="card">
+                                <h3><i class="fas fa-envelope"></i> Send Personal Notice</h3>
+                                <div class="form-group">
+                                    <textarea id="personalNoticeMessage" rows="3" placeholder="Write a short message..."></textarea>
+                                </div>
+                                <button class="btn btn-primary" onclick="sendPersonalNotice()">Send Notice</button>
+                            </div>
+                            <div class="card">
+                                <h3>Additional Info</h3>
+                                <p><strong>Registration Date:</strong> <span id="detailUserRegistrationDate">N/A</span></p>
+                                <p><strong>Last Seen:</strong> <span id="detailUserLastLogin">N/A</span></p>
+                                <p><strong>Referred By:</strong> <span id="detailUserReferredBy">N/A</span></p>
+                                <h4>Referral History (<span id="detailUserReferralCount">0</span>)</h4>
+                                <div class="history-list" id="detailUserReferralHistory"><p>No referrals yet.</p></div>
+                                <h4>Transaction Log</h4>
+                                <div class="history-list" id="detailUserTransactionHistory"><p>No transaction history.</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Withdrawals Section -->
+                <div id="withdrawals-section" class="content-section">
+                    <h2><i class="fas fa-hand-holding-usd"></i> Withdrawal Requests</h2>
+                    <div class="card">
+                        <div class="tab-nav" id="withdrawalTabNav">
+                            <div class="tab-nav-item active" data-status="pending">Pending (<span id="withdrawalCountPending">0</span>)</div>
+                            <div class="tab-nav-item" data-status="paid">Paid (<span id="withdrawalCountPaid">0</span>)</div>
+                            <div class="tab-nav-item" data-status="rejected">Rejected (<span id="withdrawalCountRejected">0</span>)</div>
+                        </div>
+                        
+                        <div id="withdrawalTabContentPending" class="tab-content active withdrawal-list"></div>
+                        <div id="withdrawalTabContentPaid" class="tab-content withdrawal-list"></div>
+                        <div id="withdrawalTabContentRejected" class="tab-content withdrawal-list"></div>
+                    </div>
+                </div>
+
+                <!-- START: Support Section -->
+                <div id="support-section" class="content-section">
+                    <h2><i class="fas fa-headset"></i> Support Center</h2>
+                    <div class="grid-container">
+                        <div class="card">
+                            <h3>Support Tickets</h3>
+                            <div class="user-list" id="supportTicketsListContainer">
+                                <p>Loading support tickets...</p>
+                            </div>
+                        </div>
+                        <div id="supportChatCard" style="display:none;">
+                            <div class="card">
+                                <h3 id="supportChatUserName">Conversation</h3>
+                                <div class="support-chat-history" id="supportChatHistoryContainer"></div>
+                                <div class="support-reply-area">
+                                    <textarea id="supportReplyMessage" rows="3" placeholder="Type your reply..."></textarea>
+                                    <button class="btn btn-primary" onclick="sendSupportReply()"><i class="fas fa-paper-plane"></i></button>
+                                </div>
+                                <button class="btn btn-danger" onclick="deleteConversation()" style="margin-top: 15px;">Delete Conversation</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- END: Support Section -->
+
+
+                <!-- Bonus Section -->
+                <div id="bonus-section" class="content-section">
+                     <h2><i class="fas fa-gift"></i> Bonus Channel Management</h2>
+                    <div class="card">
+                        <h3>Existing Channels</h3>
+                        <div class="bonus-channel-list" id="bonusChannelsListContainer"></div>
+                    </div>
+                    <div class="card">
+                        <h3>Add or Edit Channel</h3>
+                        <div class="form-group"><label>ID (unique)</label><input type="text" id="bonusId" placeholder="e.g., tg_channel_3"></div>
+                        <div class="form-group"><label>Name</label><input type="text" id="bonusName" placeholder="Channel Name"></div>
+                        <div class="form-group"><label>Link</label><input type="text" id="bonusLink" placeholder="https://t.me/channel"></div>
+                        <div class="form-group"><label>Reward</label><input type="number" id="bonusReward" placeholder="e.g., 50"></div>
+                        <div class="form-group"><label>Icon</label><input type="text" id="bonusIcon" placeholder="fas fa-gift"></div>
+                        <button class="btn btn-primary" onclick="saveBonusChannel()">Add New Channel</button>
+                    </div>
+                </div>
+                
+                <!-- Settings Section -->
+                <div id="settings-section" class="content-section">
+                    <h2><i class="fas fa-cogs"></i> Global App Settings</h2>
+                    <div class="settings-accordion">
+                        <!-- General Settings -->
+                        <div class="card">
+                            <div class="collapsible-header">General Settings</div>
+                            <div class="collapsible-content">
+                                <div class="form-group"><label>App Name</label><input type="text" id="settingAppName"></div>
+                                <div class="form-group"><label>App Version</label><input type="text" id="settingAppVersion" placeholder="e.g., 1.0"></div>
+                                <div class="form-group"><label>Developer Profile Link</label><input type="text" id="settingDevLink"></div>
+                                <div class="form-group"><label>Official Channel Link</label><input type="text" id="settingOfficialChannelLink"></div>
+                                <div class="form-group"><label>Support Group Link</label><input type="text" id="settingSupportGroupLink"></div>
+                                <div class="form-group"><label>Referral Bot Link</label><input type="text" id="settingRefBotLink"></div>
+                                <button class="btn btn-success" onclick="saveGeneralSettings()">Save General Settings</button>
+                            </div>
+                        </div>
+                
+                        <!-- UI Text Settings -->
+                        <div class="card">
+                            <div class="collapsible-header">UI Text Settings</div>
+                            <div class="collapsible-content">
+                                <div class="form-group">
+                                    <label>Welcome Message</label>
+                                    <textarea id="settingUiWelcome" rows="3"></textarea>
+                                    <small>Use {APP_NAME} and {USER_NAME} as placeholders.</small>
+                                </div>
+                                <div class="form-group"><label>Watch Ad Button Text</label><input type="text" id="settingUiWatchAd"></div>
+                                <div class="form-group"><label>Limit Reached Button Text</label><input type="text" id="settingUiLimitReached"></div>
+                                <button class="btn btn-success" onclick="saveUiTextSettings()">Save UI Texts</button>
+                            </div>
+                        </div>
+                
+                        <!-- Gameplay & Timers -->
+                        <div class="card">
+                            <div class="collapsible-header">Gameplay & Timers</div>
+                            <div class="collapsible-content">
+                                <div class="form-group">
+                                    <label>Global Point Multiplier</label>
+                                    <input type="number" id="settingPointMultiplier" step="0.1">
+                                    <small>Example: 1 for normal, 2 for double points, 1.5 for 50% bonus.</small>
+                                </div>
+                                <div class="form-group">
+                                    <label>Ad Cooldown (in seconds)</label>
+                                    <input type="number" id="settingAdCooldown">
+                                    <small>Time a user must wait between watching two ads. Set to 0 to disable.</small>
+                                </div>
+                                <button class="btn btn-success" onclick="saveGameplaySettings()">Save Gameplay Settings</button>
+                            </div>
+                        </div>
+                
+                        <!-- Ad Network Settings -->
+                        <div class="card">
+                            <div class="collapsible-header">Ad Network Settings</div>
+                            <div class="collapsible-content">
+                                <div class="ad-network-grid" id="adNetworkSettingsContainer"></div>
+                                <button class="btn btn-success" onclick="saveAdNetworkSettings()">Save Ad Network Settings</button>
+                            </div>
+                        </div>
+                
+                        <!-- Points & Referral Settings -->
+                        <div class="card">
+                            <div class="collapsible-header">Points & Referral Settings</div>
+                            <div class="collapsible-content">
+                                <div class="form-group"><label>Minimum Withdraw Points</label><input type="number" id="settingMinWithdraw"></div>
+                                <div class="form-group"><label>Daily Bonus Amount</label><input type="number" id="settingDailyBonus"></div>
+                                <div class="form-group"><label>Referral Bonus (for Referrer)</label><input type="number" id="settingRefBonusReferrer" disabled><small>Use Advanced Referral System below.</small></div>
+                                <div class="form-group"><label>Referral Bonus (for Referee)</label><input type="number" id="settingRefBonusReferee" disabled><small>Use Advanced Referral System below.</small></div>
+                                <button class="btn btn-success" onclick="savePointsSettings()">Save Points Settings</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Advanced Referral System -->
+                        <div class="card">
+                            <div class="collapsible-header">Advanced Referral System</div>
+                            <div class="collapsible-content">
+                                <div class="form-group">
+                                    <label>Referral Commission Rate (%)</label>
+                                    <input type="number" id="settingRefCommissionRate" step="0.1">
+                                    <small>Percentage of referred user's earnings given to the referrer. Set to 0 to disable.</small>
+                                </div>
+                                 <div class="form-group">
+                                    <label>Referee Activation Threshold (Ads Watched)</label>
+                                    <input type="number" id="settingRefActivationThreshold">
+                                    <small>How many ads a new user must watch to receive their sign-up bonus. Set to 0 for instant bonus.</small>
+                                </div>
+                                <div class="form-group">
+                                    <label>Tiered Rewards (JSON format)</label>
+                                    <textarea id="settingRefTieredRewards" rows="5" placeholder='[{"minRefs": 1, "reward": 500}, {"minRefs": 10, "reward": 600}]'></textarea>
+                                    <small>Reward for the referrer based on their total number of referrals. Tiers must be in ascending order.</small>
+                                </div>
+                                <div class="form-group">
+                                    <label>Milestone Bonuses (JSON format)</label>
+                                    <textarea id="settingRefMilestoneBonuses" rows="5" placeholder='{"levelUp": {"5": 300, "10": 500}, "firstWithdrawal": 1000}'></textarea>
+                                    <small>Bonus for the referrer when their referred user hits a milestone. Key is level number or "firstWithdrawal".</small>
+                                </div>
+                                <button class="btn btn-success" onclick="saveAdvancedReferralSettings()">Save Advanced Referral Settings</button>
+                            </div>
+                        </div>
+                
+                        <!-- Leveling System -->
+                        <div class="card">
+                            <div class="collapsible-header">Leveling System</div>
+                            <div class="collapsible-content">
+                                <div class="form-group"><label>XP Per Ad</label><input type="number" id="settingXpPerAd"></div>
+                                <div class="form-group">
+                                    <label>Level Thresholds (JSON format)</label>
+                                    <textarea id="settingLevelConfig" rows="5" placeholder='[{"xpThreshold": 0, "name": "Bronze"}, {"xpThreshold": 1000, "name": "Silver"}]'></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>Level Based Rewards (JSON format)</label>
+                                    <textarea id="settingLevelRewards" rows="5" placeholder='{ "5": 120, "10": 150 }'></textarea>
+                                    <small>Key is the level, value is the points per ad for that level.</small>
+                                </div>
+                                <button class="btn btn-success" onclick="saveLevelingSettings()">Save Leveling Settings</button>
+                            </div>
+                        </div>
+                
+                        <!-- Payment Methods -->
+                        <div class="card">
+                            <div class="collapsible-header">Payment Methods</div>
+                            <div class="collapsible-content">
+                                <div id="paymentMethodsListContainer"></div>
+                                <div class="form-group" style="margin-top: 15px;">
+                                    <input type="text" id="newPaymentMethodName" placeholder="e.g., Bkash" style="margin-bottom: 10px;">
+                                    <div style="display: flex; gap: 10px;">
+                                        <input type="number" id="newPaymentMethodMin" placeholder="Min Withdraw">
+                                        <input type="number" id="newPaymentMethodMax" placeholder="Max Withdraw">
+                                        <input type="number" id="newPaymentMethodFee" placeholder="Fee (%)">
+                                    </div>
+                                    <button class="btn btn-primary" onclick="addPaymentMethod()" style="margin-top: 10px;">Add</button>
+                                </div>
+                            </div>
+                        </div>
+                
+                        <!-- Notices & Maintenance -->
+                        <div class="card">
+                            <div class="collapsible-header">Notices & Maintenance</div>
+                            <div class="collapsible-content">
+                                <div class="form-group">
+                                    <label><input type="checkbox" id="settingNoticeActive"> Show Global Notice (Single Popup)</label>
+                                    <textarea id="settingGlobalNotice" rows="3" placeholder="Enter notice text here..."></textarea>
+                                </div>
+                                 <div class="form-group">
+                                    <label><input type="checkbox" id="settingMaintenanceMode"> Enable Maintenance Mode</label>
+                                    <textarea id="settingMaintenanceMessage" rows="3" placeholder="Enter maintenance message..."></textarea>
+                                </div>
+                                <button class="btn btn-success" onclick="saveNoticeSettings()">Save Notice & Maintenance</button>
+                                
+                                <h3 style="margin-top: 25px;">Send Broadcast Notice</h3>
+                                <div class="form-group">
+                                    <label for="broadcastNoticeMessage">This notice will be stored in the notification list for all users.</label>
+                                    <textarea id="broadcastNoticeMessage" rows="4" placeholder="Write a notice for all users..."></textarea>
+                                </div>
+                                <button class="btn btn-primary" onclick="sendBroadcastNotice()">Send to All Users</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+    apiKey: "AIzaSyCQhQdXUzavx0Y6uXOtJhHPrONb-sncxh4",
+    authDomain: "md-ebrahim-dc82c.firebaseapp.com",
+    databaseURL: "https://md-ebrahim-dc82c-default-rtdb.firebaseio.com",
+    projectId: "md-ebrahim-dc82c",
+    storageBucket: "md-ebrahim-dc82c.firebasestorage.app",
+    messagingSenderId: "727897545547",
+    appId: "1:727897545547:web:7988fbaa32d4d4bb6926ce",
+    measurementId: "G-NRFDT42MKZ"
+  };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        
+        const ADMIN_PASSWORD = "Admin@2025JR";
+
+        let allUsersData = {}, allWithdrawalsData = {}, allTransactionLogs = {}, selectedUserId = null, appConfig = {};
+        // START: Support System Variables
+        let selectedSupportUserId = null;
+        // END: Support System Variables
+        
+        function login() {
+            if (document.getElementById('adminPassword').value === ADMIN_PASSWORD) {
+                document.getElementById('login-overlay').style.display = 'none';
+                document.getElementById('adminContainer').style.display = 'flex';
+                initializeApp();
+            } else { alert('Incorrect Password!'); }
+        }
+
+        function toggleSidebar() { document.getElementById('adminBody').classList.toggle('sidebar-open'); }
+
+        function showSection(sectionId, title) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId + '-section').classList.add('active');
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            const menuItem = document.querySelector(`.menu-item[data-section="${sectionId}"]`);
+            if (menuItem) {
+                menuItem.classList.add('active');
+                document.getElementById('topbarTitle').innerText = title;
+            }
+            // START: Load support tickets when section is shown
+            if(sectionId === 'support') {
+                loadSupportTickets();
+            }
+            // END: Load support tickets
+            if (window.innerWidth <= 768) toggleSidebar();
+        }
+
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const sectionId = e.currentTarget.dataset.section;
+                const title = e.currentTarget.innerText.trim();
+                showSection(sectionId, title);
+            });
+        });
+        
+        document.getElementById('withdrawalTabNav').addEventListener('click', (e) => {
+            if (e.target.classList.contains('tab-nav-item')) {
+                const status = e.target.dataset.status;
+                document.querySelectorAll('#withdrawalTabNav .tab-nav-item').forEach(tab => tab.classList.remove('active'));
+                e.target.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                document.getElementById(`withdrawalTabContent${status.charAt(0).toUpperCase() + status.slice(1)}`).classList.add('active');
+            }
+        });
+
+        function initializeApp() {
+            db.ref('users').on('value', (snapshot) => {
+                allUsersData = snapshot.val() || {};
+                renderUsersList();
+                document.getElementById('userCount').innerText = Object.keys(allUsersData).length;
+                updateDashboardAnalytics();
+                renderTopReferrers();
+            });
+
+            db.ref('config').on('value', (snapshot) => {
+                if(snapshot.exists()){
+                    appConfig = snapshot.val();
+                    document.getElementById('settingAppName').value = appConfig.APP_NAME || '';
+                    document.getElementById('settingAppVersion').value = appConfig.appVersion || '';
+                    document.getElementById('settingDevLink').value = appConfig.DEVELOPER_TELEGRAM_PROFILE_LINK || '';
+                    document.getElementById('settingOfficialChannelLink').value = appConfig.OFFICIAL_CHANNEL_LINK || '';
+                    document.getElementById('settingSupportGroupLink').value = appConfig.SUPPORT_GROUP_LINK || '';
+                    document.getElementById('settingRefBotLink').value = appConfig.REFERRAL_BOT_LINK || '';
+                    document.getElementById('settingMinWithdraw').value = appConfig.MIN_WITHDRAW_POINTS || 0;
+                    document.getElementById('settingDailyBonus').value = appConfig.dailyBonusAmount || 0;
+                    document.getElementById('settingRefBonusReferrer').value = appConfig.REFERRAL_BONUS_REFERRER || 0;
+                    document.getElementById('settingRefBonusReferee').value = appConfig.REFERRAL_BONUS_REFEREE || 0;
+                    document.getElementById('settingNoticeActive').checked = appConfig.isNoticeActive || false;
+                    document.getElementById('settingGlobalNotice').value = appConfig.globalNoticeText || '';
+                    document.getElementById('settingMaintenanceMode').checked = appConfig.isMaintenanceMode || false;
+                    document.getElementById('settingMaintenanceMessage').value = appConfig.maintenanceMessage || '';
+                    if (appConfig.levelingConfig) {
+                        document.getElementById('settingXpPerAd').value = appConfig.levelingConfig.xpPerAd || 10;
+                        document.getElementById('settingLevelConfig').value = JSON.stringify(appConfig.levelingConfig.levels || [], null, 2);
+                        document.getElementById('settingLevelRewards').value = JSON.stringify(appConfig.levelingConfig.rewards || {}, null, 2);
+                    }
+                    document.getElementById('settingPointMultiplier').value = appConfig.pointMultiplier || 1;
+                    document.getElementById('settingAdCooldown').value = appConfig.adCooldown || 0;
+                    if(appConfig.uiTexts){
+                        document.getElementById('settingUiWelcome').value = appConfig.uiTexts.welcomeMessage || '';
+                        document.getElementById('settingUiWatchAd').value = appConfig.uiTexts.watchAdButton || '';
+                        document.getElementById('settingUiLimitReached').value = appConfig.uiTexts.limitReachedButton || '';
+                    }
+                    if (appConfig.referralSystem) {
+                        document.getElementById('settingRefCommissionRate').value = appConfig.referralSystem.commissionRate || 0;
+                        document.getElementById('settingRefActivationThreshold').value = appConfig.referralSystem.activationThreshold || 0;
+                        document.getElementById('settingRefTieredRewards').value = JSON.stringify(appConfig.referralSystem.tieredRewards || [], null, 2);
+                        document.getElementById('settingRefMilestoneBonuses').value = JSON.stringify(appConfig.referralSystem.milestoneBonuses || {}, null, 2);
+                    }
+                    renderAdNetworkSettings();
+                    renderPaymentMethods();
+                }
+            });
+
+            db.ref('bonusChannels').on('value', (snapshot) => {
+                const container = document.getElementById('bonusChannelsListContainer'); container.innerHTML = '';
+                const channels = snapshot.val() || {};
+                Object.values(channels).forEach(channel => {
+                    const el = document.createElement('div'); el.className = 'list-item';
+                    el.innerHTML = `<div class="list-item-header">${channel.name} (+${channel.reward})</div><div class="list-item-subheader">ID: ${channel.id}</div><button class="btn btn-warning btn-sm" style="padding: 5px 10px;" onclick="editBonusChannel('${channel.id}', '${channel.name}', '${channel.link}', ${channel.reward}, '${channel.icon}')">Edit</button><button class="btn btn-danger btn-sm" style="padding: 5px 10px;" onclick="deleteBonusChannel('${channel.id}')">Delete</button>`;
+                    container.appendChild(el);
+                });
+            });
+
+            db.ref('withdrawals').orderByChild('timestamp').on('value', (snapshot) => {
+                 allWithdrawalsData = snapshot.val() || {};
+                 renderAllWithdrawals();
+                 updateDashboardAnalytics();
+                 if (selectedUserId) showUserDetails(selectedUserId);
+            });
+
+            db.ref('transactionLogs').on('value', (snapshot) => {
+                allTransactionLogs = snapshot.val() || {};
+                updateDashboardAnalytics();
+            });
+
+            showSection('dashboard', 'Dashboard');
+        }
+        
+        // START: Support System Functions
+        function loadSupportTickets() {
+            const container = document.getElementById('supportTicketsListContainer');
+            db.ref('supportChats').on('value', (snapshot) => {
+                container.innerHTML = '';
+                if (!snapshot.exists()) {
+                    container.innerHTML = '<p>No support tickets found.</p>';
+                    return;
+                }
+                const chats = snapshot.val();
+                Object.keys(chats).forEach(userId => {
+                    const user = allUsersData[userId];
+                    const userName = user ? user.name : 'Unknown User';
+                    const messages = Object.values(chats[userId]);
+                    const lastMessage = messages[messages.length - 1];
+                    const unreadCount = messages.filter(m => m.sender === 'user' && !m.isReadByAdmin).length;
+
+                    const el = document.createElement('div');
+                    el.className = 'list-item';
+                    if (userId === selectedSupportUserId) el.classList.add('active');
+                    el.setAttribute('onclick', `showSupportChat('${userId}')`);
+                    el.innerHTML = `
+                        <div class="list-item-header">
+                            ${userName}
+                            ${unreadCount > 0 ? `<span class="unread-indicator">${unreadCount}</span>` : ''}
+                        </div>
+                        <div class="list-item-subheader">
+                            ${lastMessage.text.substring(0, 30)}...
+                        </div>`;
+                    container.appendChild(el);
+                });
+            });
+        }
+
+        function showSupportChat(userId) {
+            selectedSupportUserId = userId;
+            const chatCard = document.getElementById('supportChatCard');
+            chatCard.style.display = 'block';
+            
+            const userName = allUsersData[userId] ? allUsersData[userId].name : 'User';
+            document.getElementById('supportChatUserName').innerText = `Conversation with ${userName}`;
+            
+            const historyContainer = document.getElementById('supportChatHistoryContainer');
+            const chatRef = db.ref(`supportChats/${userId}`);
+            
+            chatRef.on('value', (snapshot) => {
+                historyContainer.innerHTML = '';
+                if (!snapshot.exists()) return;
+
+                const messages = snapshot.val();
+                const updates = {};
+                
+                Object.entries(messages).forEach(([key, msg]) => {
+                    const messageEl = document.createElement('div');
+                    messageEl.classList.add('chat-message', msg.sender);
+                    
+                    const textEl = document.createElement('p');
+                    textEl.style.margin = 0;
+                    textEl.innerText = msg.text;
+                    
+                    const timeEl = document.createElement('span');
+                    timeEl.classList.add('chat-timestamp');
+                    timeEl.innerText = new Date(msg.timestamp).toLocaleString();
+                    
+                    messageEl.appendChild(textEl);
+                    messageEl.appendChild(timeEl);
+                    historyContainer.appendChild(messageEl);
+
+                    // Mark as read
+                    if (msg.sender === 'user' && !msg.isReadByAdmin) {
+                        updates[key + '/isReadByAdmin'] = true;
+                    }
+                });
+                
+                if (Object.keys(updates).length > 0) {
+                    chatRef.update(updates);
+                }
+
+                historyContainer.scrollTop = historyContainer.scrollHeight;
+            });
+            loadSupportTickets(); // To update the active state
+        }
+        
+        function sendSupportReply() {
+            if (!selectedSupportUserId) return alert('No user selected for reply.');
+            const replyText = document.getElementById('supportReplyMessage').value.trim();
+            if (!replyText) return;
+
+            const messageData = {
+                text: replyText,
+                timestamp: new Date().toISOString(),
+                sender: 'admin'
+            };
+
+            db.ref(`supportChats/${selectedSupportUserId}`).push(messageData);
+            document.getElementById('supportReplyMessage').value = '';
+        }
+
+        function deleteConversation() {
+            if (!selectedSupportUserId) return alert('No conversation selected.');
+            if (confirm('Are you sure you want to delete this entire conversation? This cannot be undone.')) {
+                db.ref(`supportChats/${selectedSupportUserId}`).remove()
+                    .then(() => {
+                        alert('Conversation deleted.');
+                        document.getElementById('supportChatCard').style.display = 'none';
+                        selectedSupportUserId = null;
+                        loadSupportTickets();
+                    })
+                    .catch(error => alert('Error deleting conversation: ' + error.message));
+            }
+        }
+        // END: Support System Functions
+
+        function renderAdNetworkSettings() {
+            const container = document.getElementById('adNetworkSettingsContainer');
+            container.innerHTML = '';
+            const networks = appConfig.adNetworks || {};
+            if (Object.keys(networks).length === 0) {
+                container.innerHTML = '<p>No ad networks found in Firebase config. Please check your data structure.</p>';
+                return;
+            }
+            for (const key in networks) {
+                const net = networks[key];
+                const el = document.createElement('div');
+                el.className = 'card';
+                el.innerHTML = `
+                    <h4>${net.name}</h4>
+                    <div class="form-group"><label><input type="checkbox" id="net-isActive-${key}" ${net.isActive ? 'checked' : ''}> Active</label></div>
+                    <div class="form-group"><label>Ad ID</label><input type="text" id="net-adId-${key}" value="${net.adId || ''}"></div>
+                    <div class="form-group"><label>Points Per Ad</label><input type="number" id="net-pointsPerAd-${key}" value="${net.pointsPerAd || 0}"></div>
+                    <div class="form-group"><label>Daily Limit</label><input type="number" id="net-dailyLimit-${key}" value="${net.dailyLimit || 0}"></div>
+                    <div class="form-group"><label>Hourly Limit</label><input type="number" id="net-hourlyLimit-${key}" value="${net.hourlyLimit || 0}"></div>
+                `;
+                container.appendChild(el);
+            }
+        }
+
+        function renderAllWithdrawals() { const containerPending = document.getElementById('withdrawalTabContentPending'); const containerPaid = document.getElementById('withdrawalTabContentPaid'); const containerRejected = document.getElementById('withdrawalTabContentRejected'); containerPending.innerHTML = ''; containerPaid.innerHTML = ''; containerRejected.innerHTML = ''; const requests = Object.entries(allWithdrawalsData).reverse(); let pendingCount = 0, paidCount = 0, rejectedCount = 0; requests.forEach(([reqId, req]) => { const el = document.createElement('div'); el.className = 'list-item'; if (req.status === 'pending') { el.innerHTML = `<div class="list-item-header">${req.userName} - ${req.points} Points</div><div class="list-item-subheader">${req.method}: ${req.account} | UserID: ${req.userId}</div><button class="btn btn-success" onclick="markAsPaid('${reqId}')">Paid</button><button class="btn btn-danger" onclick="rejectWithdrawal('${reqId}', '${req.userId}', ${req.points})">Reject</button>`; containerPending.appendChild(el); pendingCount++; } else if (req.status === 'paid') { el.innerHTML = `<div class="list-item-header">${req.userName} - ${req.points} Points</div><div class="list-item-subheader">${req.method}: ${req.account} | Status: <span style="color: green;">Paid</span></div>`; containerPaid.appendChild(el); paidCount++; } else if (req.status === 'rejected') { el.innerHTML = `<div class="list-item-header">${req.userName} - ${req.points} Points</div><div class="list-item-subheader">${req.method}: ${req.account} | Status: <span style="color: red;">Rejected</span></div>`; containerRejected.appendChild(el); rejectedCount++; } }); document.getElementById('withdrawalCountPending').innerText = pendingCount; document.getElementById('withdrawalCountPaid').innerText = paidCount; document.getElementById('withdrawalCountRejected').innerText = rejectedCount; }
+        
+        function updateDashboardAnalytics() { 
+            const today = new Date().toISOString().slice(0, 10);
+            
+            document.getElementById('analyticsTotalUsers').innerText = Object.keys(allUsersData).length;
+            document.getElementById('analyticsNewUsersToday').innerText = Object.values(allUsersData).filter(u => u.registrationDate && u.registrationDate.startsWith(today)).length;
+            document.getElementById('analyticsPendingWithdrawals').innerText = Object.values(allWithdrawalsData).filter(req => req.status === 'pending').length;
+            document.getElementById('analyticsTotalPoints').innerText = Object.values(allUsersData).reduce((sum, user) => sum + (user.points || 0), 0).toLocaleString();
+            document.getElementById('analyticsActiveUsersToday').innerText = Object.values(allUsersData).filter(u => u.lastLoginDate && u.lastLoginDate.startsWith(today)).length;
+            
+            let pointsEarnedToday = 0;
+            for(const userId in allTransactionLogs){
+                for(const logId in allTransactionLogs[userId]){
+                    const log = allTransactionLogs[userId][logId];
+                    if(log.timestamp && log.timestamp.startsWith(today) && log.type === 'credit'){
+                        pointsEarnedToday += log.amount;
+                    }
+                }
+            }
+            document.getElementById('analyticsPointsEarnedToday').innerText = pointsEarnedToday.toLocaleString();
+
+            let pointsWithdrawnToday = 0;
+            Object.values(allWithdrawalsData).forEach(req => {
+                if(req.timestamp && req.timestamp.startsWith(today) && req.status === 'paid'){
+                    pointsWithdrawnToday += req.points;
+                }
+            });
+            document.getElementById('analyticsPointsWithdrawnToday').innerText = pointsWithdrawnToday.toLocaleString();
+        }
+
+        function renderTopReferrers() {
+            const container = document.getElementById('topReferrersList');
+            container.innerHTML = '';
+            const sortedUsers = Object.values(allUsersData)
+                .filter(u => u.referredUsers && u.referredUsers.length > 0)
+                .sort((a, b) => (b.referredUsers ? b.referredUsers.length : 0) - (a.referredUsers ? a.referredUsers.length : 0))
+                .slice(0, 10);
+
+            if (sortedUsers.length === 0) {
+                container.innerHTML = '<p>No users have referred anyone yet.</p>';
+                return;
+            }
+
+            sortedUsers.forEach((user, index) => {
+                const el = document.createElement('div');
+                el.className = 'list-item';
+                el.innerHTML = `<div class="list-item-header">#${index + 1} ${user.name}</div><div class="list-item-subheader"><b>${user.referredUsers.length}</b> Referrals</div>`;
+                container.appendChild(el);
+            });
+        }
+        
+        async function saveGeneralSettings() { const updates = { APP_NAME: document.getElementById('settingAppName').value, appVersion: document.getElementById('settingAppVersion').value, DEVELOPER_TELEGRAM_PROFILE_LINK: document.getElementById('settingDevLink').value, OFFICIAL_CHANNEL_LINK: document.getElementById('settingOfficialChannelLink').value, SUPPORT_GROUP_LINK: document.getElementById('settingSupportGroupLink').value, REFERRAL_BOT_LINK: document.getElementById('settingRefBotLink').value, }; await db.ref('config').update(updates); alert('General settings updated!'); }
+        async function savePointsSettings() { const updates = { MIN_WITHDRAW_POINTS: parseInt(document.getElementById('settingMinWithdraw').value), dailyBonusAmount: parseInt(document.getElementById('settingDailyBonus').value), REFERRAL_BONUS_REFERRER: parseInt(document.getElementById('settingRefBonusReferrer').value), REFERRAL_BONUS_REFEREE: parseInt(document.getElementById('settingRefBonusReferee').value), }; await db.ref('config').update(updates); alert('Points & Referral settings updated!'); }
+        async function saveAdNetworkSettings() {
+            const newAdNetworksConfig = {}; const networks = appConfig.adNetworks || {};
+            for (const key in networks) {
+                newAdNetworksConfig[key] = {
+                    ...networks[key], isActive: document.getElementById(`net-isActive-${key}`).checked,
+                    adId: document.getElementById(`net-adId-${key}`).value.trim(),
+                    pointsPerAd: parseInt(document.getElementById(`net-pointsPerAd-${key}`).value),
+                    dailyLimit: parseInt(document.getElementById(`net-dailyLimit-${key}`).value),
+                    hourlyLimit: parseInt(document.getElementById(`net-hourlyLimit-${key}`).value)
+                };
+            }
+            await db.ref('config/adNetworks').set(newAdNetworksConfig); alert('Ad Network settings updated!');
+        }
+        async function saveLevelingSettings() {
+            try {
+                const levels = JSON.parse(document.getElementById('settingLevelConfig').value);
+                const rewards = JSON.parse(document.getElementById('settingLevelRewards').value);
+                const xpPerAd = parseInt(document.getElementById('settingXpPerAd').value);
+                if (!Array.isArray(levels) || typeof rewards !== 'object' || xpPerAd < 0) throw new Error("Invalid format");
+                await db.ref('config').update({ levelingConfig: { xpPerAd, levels, rewards } });
+                alert('Leveling settings updated!');
+            } catch(e) { alert('Invalid JSON format. Please check your input.'); }
+        }
+        async function saveUiTextSettings() {
+            const updates = {
+                uiTexts: {
+                    welcomeMessage: document.getElementById('settingUiWelcome').value,
+                    watchAdButton: document.getElementById('settingUiWatchAd').value,
+                    limitReachedButton: document.getElementById('settingUiLimitReached').value,
+                }
+            };
+            await db.ref('config').update(updates); alert('UI Text settings updated!');
+        }
+        async function saveGameplaySettings() {
+            const updates = {
+                pointMultiplier: parseFloat(document.getElementById('settingPointMultiplier').value) || 1,
+                adCooldown: parseInt(document.getElementById('settingAdCooldown').value) || 0,
+            };
+            await db.ref('config').update(updates); alert('Gameplay settings updated!');
+        }
+        async function saveAdvancedReferralSettings() {
+            try {
+                const tieredRewards = JSON.parse(document.getElementById('settingRefTieredRewards').value);
+                const milestoneBonuses = JSON.parse(document.getElementById('settingRefMilestoneBonuses').value);
+                const commissionRate = parseFloat(document.getElementById('settingRefCommissionRate').value) || 0;
+                const activationThreshold = parseInt(document.getElementById('settingRefActivationThreshold').value) || 0;
+
+                if (!Array.isArray(tieredRewards) || typeof milestoneBonuses !== 'object') throw new Error("Invalid format");
+
+                const referralSystemConfig = {
+                    commissionRate,
+                    activationThreshold,
+                    tieredRewards,
+                    milestoneBonuses
+                };
+                
+                await db.ref('config/referralSystem').set(referralSystemConfig);
+                alert('Advanced Referral settings updated!');
+            } catch(e) { 
+                alert('Invalid JSON format for Tiered Rewards or Milestone Bonuses. Please check your input.'); 
+            }
+        }
+        async function saveNoticeSettings() { const updates = { isNoticeActive: document.getElementById('settingNoticeActive').checked, globalNoticeText: document.getElementById('settingGlobalNotice').value, isMaintenanceMode: document.getElementById('settingMaintenanceMode').checked, maintenanceMessage: document.getElementById('settingMaintenanceMessage').value, }; await db.ref('config').update(updates); alert('Notice & Maintenance settings updated!'); }
+        async function sendPersonalNotice() { if (!selectedUserId) return alert('No user selected.'); const message = document.getElementById('personalNoticeMessage').value; if (!message.trim()) return alert('Message cannot be empty.'); const notice = { message: message, timestamp: new Date().getTime() }; await db.ref(`users/${selectedUserId}/personalNotice`).set(notice); document.getElementById('personalNoticeMessage').value = ''; alert('Personal notice sent successfully!'); }
+        
+        function renderPaymentMethods() {
+            const container = document.getElementById('paymentMethodsListContainer'); container.innerHTML = ''; const methods = appConfig.PAYMENT_METHODS || [];
+            methods.forEach(method => {
+                const el = document.createElement('div'); el.className = 'list-item';
+                el.innerHTML = `<span>${method.name} (Min: ${method.min || 'N/A'}, Max: ${method.max || 'N/A'}, Fee: ${method.fee || 0}%)</span><button class="btn btn-danger btn-sm" style="padding: 5px 10px;" onclick="deletePaymentMethod('${method.name}')">Delete</button>`;
+                container.appendChild(el);
+            });
+        }
+        async function addPaymentMethod() {
+            const newName = document.getElementById('newPaymentMethodName').value.trim(); if (!newName) return alert('Method name is required.');
+            let methods = appConfig.PAYMENT_METHODS || [];
+            if (methods.some(m => m.name.toLowerCase() === newName.toLowerCase())) return alert('This method already exists.');
+            const newMethod = { name: newName, min: parseInt(document.getElementById('newPaymentMethodMin').value) || 0, max: parseInt(document.getElementById('newPaymentMethodMax').value) || 0, fee: parseFloat(document.getElementById('newPaymentMethodFee').value) || 0 };
+            methods.push(newMethod); await db.ref('config/PAYMENT_METHODS').set(methods);
+            document.getElementById('newPaymentMethodName').value = ''; document.getElementById('newPaymentMethodMin').value = ''; document.getElementById('newPaymentMethodMax').value = ''; document.getElementById('newPaymentMethodFee').value = '';
+            alert('Payment method added!');
+        }
+        async function deletePaymentMethod(nameToDelete) { if (!confirm(`Are you sure you want to delete "${nameToDelete}"?`)) return; let methods = (appConfig.PAYMENT_METHODS || []).filter(m => m.name !== nameToDelete); await db.ref('config/PAYMENT_METHODS').set(methods); alert('Payment method deleted!'); }
+        
+        function renderUsersList() { const container = document.getElementById('usersListContainer'); const searchTerm = document.getElementById('userSearch').value.toLowerCase(); container.innerHTML = ''; const sortedUsers = Object.entries(allUsersData).sort(([,a], [,b]) => (b.points || 0) - (a.points || 0)); sortedUsers.forEach(([userId, user]) => { if ((user && user.name && user.name.toLowerCase().includes(searchTerm)) || userId.toLowerCase().includes(searchTerm)) { const el = document.createElement('div'); el.className = 'list-item'; if (userId === selectedUserId) el.classList.add('active'); el.setAttribute('onclick', `showUserDetails('${userId}')`); el.innerHTML = `<div class="list-item-header">${user.name} ${user.isBlocked ? '<span style="color:red;">(Blocked)</span>' : ''}</div><div class="list-item-subheader">Points: ${user.points || 0} | Level: ${user.level || 1} | ID: ${userId}</div>`; container.appendChild(el); } }); }
+        function showUserDetails(userId) { selectedUserId = userId; const user = allUsersData[userId]; document.getElementById('userDetailsCard').style.display = 'block'; document.getElementById('detailUserId').value = userId; document.getElementById('detailUserName').value = user.name; document.getElementById('detailUserPoints').value = user.points || 0; document.getElementById('detailUserLevel').value = user.level || 1; document.getElementById('detailUserXp').value = user.xp || 0; const blockBtn = document.getElementById('blockUserBtn'); blockBtn.textContent = user.isBlocked ? 'Unblock User' : 'Block User'; blockBtn.className = `btn ${user.isBlocked ? 'btn-success' : 'btn-warning'}`; document.getElementById('detailUserRegistrationDate').innerText = user.registrationDate ? new Date(user.registrationDate).toLocaleString() : 'N/A'; document.getElementById('detailUserLastLogin').innerText = user.lastLoginDate ? new Date(user.lastLoginDate).toLocaleString() : 'N/A'; const refCount = user.referredUsers ? user.referredUsers.length : 0; document.getElementById('detailUserReferralCount').innerText = refCount; const refContainer = document.getElementById('detailUserReferralHistory'); refContainer.innerHTML = ''; if (refCount > 0) { user.referredUsers.forEach(referredUserId => { const referredUser = allUsersData[referredUserId]; const referredUserName = referredUser ? referredUser.name : 'Unknown User'; refContainer.innerHTML += `<div class="history-item">Referred: ${referredUserName} (${referredUserId})</div>`; }); } else { refContainer.innerHTML = '<p>No referrals yet.</p>'; } const referredByUser = allUsersData[user.referredBy]; document.getElementById('detailUserReferredBy').innerText = referredByUser ? `${referredByUser.name} (${user.referredBy})` : 'N/A'; const transactionContainer = document.getElementById('detailUserTransactionHistory'); transactionContainer.innerHTML = 'Loading...'; db.ref('transactionLogs/' + userId).orderByChild('timestamp').limitToLast(50).once('value', (snapshot) => { transactionContainer.innerHTML = ''; if(snapshot.exists()) { const logs = Object.values(snapshot.val()).reverse(); logs.forEach(log => { const sign = log.type === 'credit' ? '+' : '-'; const color = log.type === 'credit' ? 'green' : 'red'; transactionContainer.innerHTML += `<div class="history-item"><span style="color: ${color};">${sign}${log.amount}</span>: ${log.description} <i>(${new Date(log.timestamp).toLocaleString()})</i></div>`; }); } else { transactionContainer.innerHTML = '<p>No transaction history.</p>'; } }); renderUsersList(); }
+        async function saveUserDetails() { if (!selectedUserId) return; await db.ref('users/' + selectedUserId).update({ name: document.getElementById('detailUserName').value, points: parseInt(document.getElementById('detailUserPoints').value), level: parseInt(document.getElementById('detailUserLevel').value), xp: parseInt(document.getElementById('detailUserXp').value) }); alert('User details updated!'); }
+        async function deleteUser() { if (!selectedUserId || !confirm(`Delete user ${allUsersData[selectedUserId].name}?`)) return; await db.ref('users/' + selectedUserId).remove(); await db.ref('transactionLogs/' + selectedUserId).remove(); document.getElementById('userDetailsCard').style.display = 'none'; selectedUserId = null; alert('User deleted!'); }
+        async function toggleBlockUser() { if (!selectedUserId) return; const user = allUsersData[selectedUserId]; const newStatus = !user.isBlocked; if (!confirm(`Are you sure to ${newStatus ? 'block' : 'unblock'} this user?`)) return; await db.ref(`users/${selectedUserId}`).update({ isBlocked: newStatus }); alert(`User ${newStatus ? 'blocked' : 'unblocked'}!`); }
+        
+        function editBonusChannel(id, name, link, reward, icon) { document.getElementById('bonusId').value = id; document.getElementById('bonusId').readOnly = true; document.getElementById('bonusName').value = name; document.getElementById('bonusLink').value = link; document.getElementById('bonusReward').value = reward; document.getElementById('bonusIcon').value = icon; const saveButton = document.querySelector('#bonus-section .btn-primary'); saveButton.innerText = 'Update Channel'; document.getElementById('bonusId').focus(); }
+        async function saveBonusChannel() { const id = document.getElementById('bonusId').value.trim(); const name = document.getElementById('bonusName').value.trim(); const link = document.getElementById('bonusLink').value.trim(); const reward = parseInt(document.getElementById('bonusReward').value); const icon = document.getElementById('bonusIcon').value.trim(); if (!id || !name || !link || !reward || !icon) return alert('Please fill all fields.'); await db.ref('bonusChannels/' + id).set({ id, name, link, reward, icon }); const idInput = document.getElementById('bonusId'); idInput.readOnly = false; const saveButton = document.querySelector('#bonus-section .btn-primary'); saveButton.innerText = 'Add New Channel'; alert('Bonus channel saved!'); document.getElementById('bonusId').value = ''; document.getElementById('bonusName').value = ''; document.getElementById('bonusLink').value = ''; document.getElementById('bonusReward').value = ''; document.getElementById('bonusIcon').value = ''; }
+        async function deleteBonusChannel(channelId) { if (!confirm(`Delete bonus channel ID: ${channelId}?`)) return; await db.ref('bonusChannels/' + channelId).remove(); alert('Bonus channel deleted.'); }
+        
+        async function markAsPaid(reqId) { if (!confirm('Mark as paid?')) return; const withdrawal = allWithdrawalsData[reqId]; await db.ref(`withdrawals/${reqId}`).update({ status: 'paid' }); if (appConfig.referralSystem?.milestoneBonuses?.firstWithdrawal) { const userId = withdrawal.userId; const user = allUsersData[userId]; if (user && user.referredBy) { const userWithdrawals = Object.values(allWithdrawalsData).filter(w => w.userId === userId && w.status === 'paid'); if (userWithdrawals.length === 0) { const bonusAmount = appConfig.referralSystem.milestoneBonuses.firstWithdrawal; await db.ref(`users/${user.referredBy}/points`).set(firebase.database.ServerValue.increment(bonusAmount)); await logTransaction(user.referredBy, 'credit', bonusAmount, `Milestone Bonus: ${user.name}'s first withdrawal`); } } } alert('Request marked as paid.'); }
+        async function rejectWithdrawal(reqId, userId, points) { if (!confirm('Reject request and refund points?')) return; const logEntry = { timestamp: new Date().toISOString(), type: 'credit', amount: points, description: 'Withdrawal Rejected (Refund)' }; await db.ref(`transactionLogs/${userId}`).push(logEntry); await db.ref(`users/${userId}/points`).set(firebase.database.ServerValue.increment(points)); await db.ref(`withdrawals/${reqId}`).update({ status: 'rejected' }); alert('Request rejected and points refunded.'); }
+
+        async function sendBroadcastNotice() {
+            const message = document.getElementById('broadcastNoticeMessage').value.trim();
+            if (!message) return alert('Notice message cannot be empty.');
+            if (!confirm('Are you sure you want to send this notice to all users? It will be added to their notification list.')) return;
+            const notice = { message: message, timestamp: new Date().getTime() };
+            await db.ref('broadcastNotices').push(notice);
+            document.getElementById('broadcastNoticeMessage').value = '';
+            alert('Broadcast notice sent successfully!');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const accordions = document.querySelectorAll('.collapsible-header');
+            if(accordions.length > 0) {
+                accordions[0].classList.add('active');
+                accordions[0].nextElementSibling.style.maxHeight = accordions[0].nextElementSibling.scrollHeight + "px";
+                accordions[0].nextElementSibling.style.padding = "20px";
+
+                accordions.forEach(acc => {
+                    acc.addEventListener('click', function() {
+                        const isActive = this.classList.contains('active');
+                        accordions.forEach(otherAcc => {
+                            otherAcc.classList.remove('active');
+                            otherAcc.nextElementSibling.style.maxHeight = null;
+                            otherAcc.nextElementSibling.style.padding = "0px 20px";
+                        });
+                        if (!isActive) {
+                            this.classList.add('active');
+                            const content = this.nextElementSibling;
+                            content.style.maxHeight = content.scrollHeight + "px";
+                            content.style.padding = "20px";
+                        }
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>
